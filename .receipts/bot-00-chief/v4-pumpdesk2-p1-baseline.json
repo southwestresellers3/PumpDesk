@@ -1,0 +1,79 @@
+{
+  "task_id": "pumpdesk2-p1-baseline",
+  "bot": "bot-00-chief",
+  "branch": "bot-00-chief/2.0-p1-baseline",
+  "task": "PumpDesk 2.0 phase 1: latency baseline, owner decisions, new plan, draft amendment",
+  "commands": [
+    {
+      "cmd": "python3 -P ci/gates/check_ownership.py --bot bot-00-chief --base origin/main",
+      "exit_code": 0,
+      "output_tail": "G-1 PASS \u2014 bot-00-chief: 10 file(s) within owned paths"
+    },
+    {
+      "cmd": "./scripts/check.sh",
+      "exit_code": 0,
+      "output_tail": "PumpDesk repository structure looks healthy."
+    },
+    {
+      "cmd": "uv run pytest -q tests/docs --no-cov -p no:cacheprovider",
+      "exit_code": 0,
+      "output_tail": "46 passed"
+    },
+    {
+      "cmd": "uv run ruff check .",
+      "exit_code": 0,
+      "output_tail": "All checks passed!"
+    },
+    {
+      "cmd": "uv run python scripts/bench_latency.py --dataset tests/fixtures/replay/soak-3d",
+      "exit_code": 0,
+      "output_tail": "JSON report with l1_ingest, l2_decide and l3_risk percentiles"
+    },
+    {
+      "cmd": "uv run python scripts/bench_latency.py --dataset tests/fixtures/replay/flow",
+      "exit_code": 0,
+      "output_tail": "JSON report with l1_ingest, l2_decide and l3_risk percentiles"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Changed paths are within bot-00-chief ownership (G-1)",
+      "evidence_command_index": 0
+    },
+    {
+      "claim": "The instruction tree check passes",
+      "evidence_command_index": 1
+    },
+    {
+      "claim": "The documentation tests pass",
+      "evidence_command_index": 2
+    },
+    {
+      "claim": "The baseline script measures the three stages on both datasets; the figures are in .planning/pumpdesk-2.0/BASELINE.md",
+      "evidence_command_index": 4
+    }
+  ],
+  "files_changed": [
+    ".planning/AMENDMENT-2026-12-30.md",
+    ".planning/pumpdesk-2.0/ARCHITECTURE.md",
+    ".planning/pumpdesk-2.0/BASELINE.md",
+    ".planning/pumpdesk-2.0/DECISIONS.md",
+    ".planning/pumpdesk-2.0/README.md",
+    ".planning/pumpdesk-2.0/REQUIREMENTS.md",
+    ".planning/pumpdesk-2.0/RISKS.md",
+    ".planning/pumpdesk-2.0/ROADMAP.md",
+    "README.md",
+    "scripts/bench_latency.py",
+    ".receipts/bot-00-chief/v4-pumpdesk2-p1-baseline.json"
+  ],
+  "contract_changes": [],
+  "rollback_plan": "Revert the merge commit with git revert; only documents, one benchmark script and this receipt change.",
+  "unverified": [
+    "The full pytest suite, mypy and pip-audit were not run: no source under src/ changed.",
+    "CI has not run on this branch.",
+    "Commands were run with the project's existing environment and PYTHONPATH=src rather than through uv run.",
+    "No reviewer has looked at this yet, so approved_by is deliberately absent and G-2 fails until a human reviews it.",
+    "Latency figures were taken on a heavily loaded machine and should be repeated on an idle one.",
+    "docs/i18n/README.pt-BR.md still names Rattle and Bazel."
+  ]
+}
