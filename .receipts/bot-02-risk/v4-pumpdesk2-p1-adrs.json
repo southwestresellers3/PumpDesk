@@ -1,0 +1,59 @@
+{
+  "task_id": "pumpdesk2-p1-adrs",
+  "bot": "bot-02-risk",
+  "branch": "bot-02-risk/2.0-p1-adrs",
+  "task": "PumpDesk 2.0 phase 1: ADRs 0005 to 0009 and public roadmap section 4",
+  "commands": [
+    {
+      "cmd": "python3 -P ci/gates/check_ownership.py --bot bot-02-risk --base origin/main",
+      "exit_code": 0,
+      "output_tail": "G-1 PASS \u2014 bot-02-risk: 6 file(s) within owned paths"
+    },
+    {
+      "cmd": "./scripts/check.sh",
+      "exit_code": 0,
+      "output_tail": "PumpDesk repository structure looks healthy."
+    },
+    {
+      "cmd": "uv run pytest -q tests/docs --no-cov -p no:cacheprovider",
+      "exit_code": 0,
+      "output_tail": "46 passed"
+    },
+    {
+      "cmd": "uv run ruff check .",
+      "exit_code": 0,
+      "output_tail": "All checks passed!"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Changed paths are within bot-02-risk ownership (G-1)",
+      "evidence_command_index": 0
+    },
+    {
+      "claim": "The instruction tree check passes",
+      "evidence_command_index": 1
+    },
+    {
+      "claim": "The documentation tests pass",
+      "evidence_command_index": 2
+    }
+  ],
+  "files_changed": [
+    "docs/ROADMAP.md",
+    "docs/adr/0005-write-the-2-0-core-and-services-in-rust.md",
+    "docs/adr/0006-run-the-desk-on-erlang-otp-with-a-phoenix-dashboard.md",
+    "docs/adr/0007-call-the-rust-core-over-a-local-interface.md",
+    "docs/adr/0008-each-user-runs-their-own-desk-and-keys.md",
+    "docs/adr/0009-build-with-mix-and-cargo-and-defer-temporal.md",
+    ".receipts/bot-02-risk/v4-pumpdesk2-p1-adrs.json"
+  ],
+  "contract_changes": [],
+  "rollback_plan": "Revert the merge commit with git revert; only documents, one benchmark script and this receipt change.",
+  "unverified": [
+    "The full pytest suite, mypy and pip-audit were not run: no source under src/ changed.",
+    "CI has not run on this branch.",
+    "Commands were run with the project's existing environment and PYTHONPATH=src rather than through uv run.",
+    "No reviewer has looked at this yet, so approved_by is deliberately absent and G-2 fails until a human reviews it."
+  ]
+}

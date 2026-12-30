@@ -190,56 +190,30 @@ licence where one is required. The open questions:
 Until this review is done, strategy sharing (section 3) carries no fees
 of any kind.
 
-## 4. PumpDesk 2.0: the ground-up rebuild (Exploring)
+## 4. PumpDesk 2.0: the ground-up rebuild (Planned)
 
-The maintainers plan to rebuild PumpDesk from the ground up as the
-Actuarial Hedging Desk for Memecoin, Stablecoin and HFT (high-frequency
-trading) Cryptocurrency. The engineering plan is in
-[.planning/pumpdesk-2.0/README.md](../.planning/pumpdesk-2.0/README.md).
-It is a proposal: nothing in it is built, scheduled or promised, it has not
-been adopted into the project's milestone roadmap, and by the owner's
-decision of 2026-12-21 no part of it starts before the current v5 milestone
-(the four-week paper run and its audit) closes. Nothing here is a
-performance or verification claim about PumpDesk.
+The maintainers are rebuilding PumpDesk as the Actuarial Hedging Desk for
+Memecoin, Stablecoin and HFT (high-frequency trading) Cryptocurrency. The plan
+is in [.planning/pumpdesk-2.0/README.md](../.planning/pumpdesk-2.0/README.md).
+By the owner's decision of 30 December 2026 the work has started with decisions
+and measurements. No 2.0 code is built yet, and nothing here is a performance or
+verification claim.
 
-- **A verified trading core in Rattle (Exploring).** Rattle is a
-  Rust-like, dependently typed research language whose compiler proves
-  programs correct down to the executable's bytes. Its authors describe
-  it as an unmaintained research preview for x86-64 Linux, and its
-  standard library has no TLS or JSON support, so a Rattle core would
-  handle the desk's maths and risk checks while another layer handles
-  networking. The 2.0 plan makes Rattle a measured go or no-go spike,
-  with Rust as the fallback. PumpDesk would publish its own measurements
-  before making any speed claim.
-- **An Elixir/OTP host with Phoenix (Exploring).** OTP supervision would
-  keep a long-running desk alive and restart failed parts, and Phoenix
-  would serve the API, Discord webhooks and live dashboards. The plan
-  calls the core as a separate process (a Port) by default, with native
-  functions (NIFs) as an opt-in fast path, because a crash inside a NIF
-  stops the whole host.
-- **One multi-language build (Exploring).** A Bazel build for the Rattle,
-  Rust, Elixir and Python parts, so every component builds and tests
-  from one command.
-- **Durable workflows for bots (Exploring).** An API with durable,
-  resumable workflows would let hosts that cannot run tools themselves,
-  such as chat bots, still drive the desk. Temporal is one option; it has
-  official SDKs for Go, Java, Python, TypeScript, .NET, Ruby, PHP and
-  Rust, but not Elixir, so the plan is to use the Rust SDK and call it
-  from Elixir.
-- **Stablecoins (Exploring).** Stablecoins would join the desk's scope in
-  two roles: as assets with their own risks to price (loss of the peg,
-  the issuer and its reserves, and the chains and bridges they move on),
-  and as the reserve that the hedging layer in section 2 holds. The desk
-  does not trade, price or hold stablecoins today, and the 2.0 plan does
-  not yet break this work into phases.
-- **An optional high-frequency trading module (Exploring).** Traders could
-  deploy their own low-latency RPC endpoint and signer close to the
-  network. The 2.0 plan sets an engineering target of under 10 ms for the
-  RPC round trip, runs the module in paper and shadow mode first, and
-  keeps it off unless a human turns it on. That target is a measurement
-  of speed, not of trading results. The module would keep every desk
-  limit and the manipulation boundary: no front-running or sandwiching
-  other traders' orders.
+- **A Rust core and services (Planned).** Curve maths, fees, risk checks, the
+  ledger and tail measures in Rust, served with Actix Web, matching the Python
+  desk's replay hashes before they replace it.
+- **An Erlang/OTP desk (Planned).** One supervision tree per desk, with halts
+  and single-send as small state machines.
+- **A Phoenix LiveView dashboard (Planned).** A subdomain for each user, passkey
+  sign-in, and a view of the whole desk. Each user runs their own desk and keeps
+  their own keys; the hosted service is a window into it and holds no key.
+- **Five new seats (Planned).** Actuary, hedger, dependency mapper, incident
+  watch and stablecoin peg watch. None of them places orders.
+- **Stablecoins (Exploring).** As assets with their own risks and as the reserve
+  the hedging layer holds.
+- **An optional high-frequency trading module (Exploring).** Deployed by a user
+  near their own RPC endpoint, shadow mode first, with every desk limit and the
+  manipulation boundary kept: no front-running or sandwiching.
 
 ## 5. How to help
 
