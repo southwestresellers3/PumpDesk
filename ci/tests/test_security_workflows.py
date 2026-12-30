@@ -1,7 +1,7 @@
 """Regression guard for the GitHub workflows and the scanner configs they depend on.
 
 The workflows are YAML, not ci/gates/*.py, so test_gates.py never parses them. A later edit could
-quietly drop a blocking flag, move a job to an unadmitted runner, or interpolate a branch
+quietly drop a blocking flag, reintroduce a self-hosted runner, or interpolate a branch
 name into shell source, and the gate suite would stay green. These tests assert what a diff
 review can miss.
 
@@ -126,31 +126,25 @@ def gates() -> dict:
     return _load_yaml("gates.yml")
 
 
-# Runner pin: every job runs on one of the admitted runner values below and nothing else.
-# ubuntu-latest stays admitted only for the duration of the owner-directed self-hosted
-# migration (2026-12-08); once the workflow change lands, a follow-up tightens this pin to
-# SELF_HOSTED alone. The same-repo fork guard below is the load-bearing control and is
-# unchanged: fork code never runs on either runner.
+# Every job runs on a GitHub-hosted runner, never on a self-hosted label set.
 GITHUB_HOSTED = "ubuntu-latest"
-SELF_HOSTED = ["self-hosted", "muse-vm"]
 # PR #288: Ubuntu jobs name the runner through the CI_RUNNER repo variable, whose
-# default is the admitted GitHub-hosted value; the variable is how the owner points
-# CI at the admitted self-hosted set. The expression itself is admitted verbatim -
-# no other expression is.
+# default is the admitted GitHub-hosted value. The expression itself is admitted
+# verbatim - no other expression is.
 CI_RUNNER_EXPR = "${{ vars.CI_RUNNER || 'ubuntu-latest' }}"
-ALLOWED_RUNNERS = (GITHUB_HOSTED, SELF_HOSTED, CI_RUNNER_EXPR)
+ALLOWED_RUNNERS = (GITHUB_HOSTED, CI_RUNNER_EXPR)
 SAME_REPO_GUARD = "github.event.pull_request.head.repo.full_name == github.repository"
 
 
-class TestWorkflowsParseAndRunOnAdmittedRunners:
+class TestWorkflowsParseAndRunOnHostedRunners:
     @pytest.mark.parametrize("name", WORKFLOW_FILES)
     def test_parses_as_yaml_with_jobs(self, name):
         assert _load_yaml(name)["jobs"]
 
     @pytest.mark.parametrize("name", WORKFLOW_FILES)
-    def test_every_job_runs_on_an_admitted_runner(self, name):
+    def test_no_job_uses_a_self_hosted_runner(self, name):
         for job_name, job in _load_yaml(name)["jobs"].items():
-            assert job["runs-on"] in ALLOWED_RUNNERS, job_name
+            assert job["runs-on"] == GITHUB_HOSTED, job_name
 
     @pytest.mark.parametrize("name", WORKFLOW_FILES)
     def test_fork_pull_requests_are_skipped(self, name):
@@ -343,7 +337,7 @@ class TestCiWorkflow:
         trigger = _trigger(doc)
         assert any("cron" in item for item in trigger["schedule"])
         soak = doc["jobs"]["soak"]
-        assert soak["runs-on"] in ALLOWED_RUNNERS
+        assert soak["runs-on"] == GITHUB_HOSTED
         assert soak["if"] == "github.event_name == 'schedule'"
         step = soak["steps"][-1]
         assert str(step["env"]["PUMPGROK_REQUIRE_SOAK"]) == "1"
