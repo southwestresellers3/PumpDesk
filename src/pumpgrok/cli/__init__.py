@@ -8,7 +8,7 @@ over catalog tools through `build_operator_registry` + `registry.find` (TOOL-011
 unknown `--approval-id`, exit 1, R63), `state` (status, halt, halt --clear,
 autonomy, resume), `killswitch` (set, flatten, status, clear), `ticket`
 (next, create, list), `verify`, plus the find-only orchestration verbs
-(`scout`, `risk`, `chief`, `rug`, `journal`, `report`, `audit`) and the
+(`scout`, `risk`, `chief`, `journal`, `report`, `audit`) and the
 human-only `live confirm`, which print the JSON envelope and exit 5 (B5
 partial until Phase 4). Replay maintenance verbs exit 5. `paper` and `state`
 halt/autonomy require `--seat` and refuse `sniper`/`exit`. Hidden

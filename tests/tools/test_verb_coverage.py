@@ -48,7 +48,6 @@ EXIT_5_HANDOFF = [
     ["scout", "pipeline", "--candidates"],
     ["risk", "audit"],
     ["chief", "pickup"],
-    ["rug", "watch"],
     ["journal", "rollup", "--daily"],
     ["audit"],
 ]
@@ -488,7 +487,7 @@ class TestServedVerbCoverage:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
-        assert len(EXIT_5_HANDOFF) == 7
+        assert len(EXIT_5_HANDOFF) == 6
         for argv in EXIT_5_HANDOFF:
             code, out, err = _run(argv)
             assert code == 5, argv
