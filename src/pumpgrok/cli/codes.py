@@ -60,20 +60,12 @@ _RISK_AUDIT = (
     "desk.event_emit",
 )
 _CHIEF_PICKUP = ("desk.brief", "risk.halt_status", "exec.positions", "notify.alert")
-_RUG_WATCH = (
-    "onchain.lp_status",
-    "onchain.authorities",
-    "onchain.top_holders",
-    "market.price",
-    "desk.event_emit",
-)
 
 # Find-only verbs (B5 partial): verb -> (calling seat, capabilities resolved through find).
 _FIND_ONLY_ROUTES: dict[str, tuple[str, tuple[str, ...]]] = {
     "scout": ("scout", _SCOUT_FLOW),
     "risk": ("risk", _RISK_AUDIT),
     "chief": ("chief", _CHIEF_PICKUP),
-    "rug": ("rug", _RUG_WATCH),
     "journal": ("journal", ("journal.render_report",)),
     "audit": ("desk", ("desk.doctor",)),
 }

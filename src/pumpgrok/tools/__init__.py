@@ -94,11 +94,13 @@ if TYPE_CHECKING:
 
 
 __all__ = [
+    "WATCH_TOOLS",
     "build_operator_registry",
     "build_production_operator_registry",
     "build_registry",
     "ensure_paper_genesis",
     "register_read_tools",
+    "run_rug_watch",
 ]
 
 
@@ -475,3 +477,6 @@ def build_production_operator_registry(
     effect at once. Takes the keyword arguments of :func:`build_operator_registry`.
     """
     return build_operator_registry(operator_gate=OperatorGrants().allows, **kwargs)
+
+
+from pumpgrok.tools.safety.watch import WATCH_TOOLS, run_rug_watch  # noqa: E402

@@ -1,0 +1,38 @@
+{
+  "task_id": "v4-p-rug-watch",
+  "bot": "bot-05-rug",
+  "branch": "cursor/rug-watch-verb-b6a0",
+  "status": "Implementation and focused tests recorded; independent receipt approval pending.",
+  "commands": [
+    {"cmd": "uv run ruff check .", "exit_code": 0, "output_tail": "All checks passed."},
+    {"cmd": "uv run ruff format --check .", "exit_code": 0, "output_tail": "1764 files already formatted."},
+    {"cmd": "uv run mypy src/", "exit_code": 0, "output_tail": "Success: no issues found in 372 source files."},
+    {"cmd": "uv run pytest -q -m 'not slow' --cov=pumpgrok", "exit_code": 0, "output_tail": "Required test coverage of 89.9% reached. Total coverage: 90.08%."},
+    {"cmd": "uv run pytest -q tests/tools/safety/test_rug_watch.py tests/tools/onchain/test_curve_pda.py", "exit_code": 0, "output_tail": "12 passed."},
+    {"cmd": "uv run --frozen --project services/desk-gateway pytest services/desk-gateway/tests", "exit_code": 0, "output_tail": "72 passed, 3 warnings."},
+    {"cmd": "uv run --frozen --project services/desk-signer pytest services/desk-signer/tests", "exit_code": 0, "output_tail": "55 passed."},
+    {"cmd": "make audit", "exit_code": 0, "output_tail": "No known vulnerabilities found."},
+    {"cmd": "ASSEMBLE_UV=uv bash scripts/assemble-prompts.sh --check", "exit_code": 0, "output_tail": "assembled prompts clean: 10 prompts match prompts/"},
+    {"cmd": "uv run python scripts/generate-templates.py --check", "exit_code": 0, "output_tail": "agents clean: 10 agent files match prompts/"},
+    {"cmd": "uv run python scripts/generate-event-schemas.py --check", "exit_code": 0, "output_tail": "event schemas clean: 22 schemas match ledger/events.py"},
+    {"cmd": "./scripts/check.sh", "exit_code": 0, "output_tail": "PumpDesk repository structure looks healthy."},
+    {"cmd": "uv run pumpgrok doctor", "exit_code": 0, "output_tail": "doctor: 9 present, 2 not-yet-implemented (warnings), exit 0"},
+    {"cmd": "uv run pumpgrok run --mode paper --once --replay tests/fixtures/replay/smoke", "exit_code": 0, "output_tail": "engine decision=buy reason=ok; trades filled=2 not_filled=1"},
+    {"cmd": "make idle-grok", "exit_code": 0, "output_tail": "[PASS] idle desk: zero Grok calls over 24 virtual hours; injected call detected"}
+  ],
+  "claims": [
+    {"claim": "Lint, format and strict typing passed on the changed tree.", "evidence_command_index": 0},
+    {"claim": "The fast suite passed and coverage stayed above the 89.9 floor.", "evidence_command_index": 3},
+    {"claim": "Rug watch unit tests cover clean, red-flag, BLIND, empty book, grant denial and send/sign isolation.", "evidence_command_index": 4},
+    {"claim": "Doctor still reports the same pre-existing gateway and reports warnings.", "evidence_command_index": 12},
+    {"claim": "The paper smoke replay still completes one cycle.", "evidence_command_index": 13}
+  ],
+  "unverified": [
+    "Independent human receipt approval is absent; no seat self-approval.",
+    "Live mainnet RPC reads for an open paper position were not exercised; unit tests inject tool results and the empty-book CLI path needs no RPC.",
+    "The GitHub gates workflow derives the acting seat from a bot-0N- branch prefix; this run used the required cursor/ prefix.",
+    "Supervisor _rug event cycle still reports READABLE/BLIND/UNREAD and was left unchanged.",
+    "LP lock and burn fields remain unwired in onchain.lp_status; a graduated curve is treated as a red flag or BLIND rather than clean."
+  ],
+  "rollback_plan": "Revert the rug-watch branch commits in a reviewed pull request. Recovery restores the find-only exit-5 placeholder; ledger history is unchanged."
+}

@@ -27,6 +27,7 @@ from pumpgrok.cli.verbs_ops import (
     _report_verb,
     _verify_verb,
 )
+from pumpgrok.cli.verbs_rug import rug_watch_verb
 from pumpgrok.cli.verbs_state import (
     _killswitch,
     _paper,
@@ -107,6 +108,7 @@ _VERB_HANDLERS: dict[str, Callable[[argparse.Namespace, Settings], int]] = {
     "onboarding": onboarding_verb,
     "promotion": _promotion_verb,
     "ledger": _ledger_handler,
+    "rug": rug_watch_verb,
 }
 
 
