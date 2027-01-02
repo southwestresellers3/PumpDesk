@@ -1,0 +1,37 @@
+{
+  "task_id": "v4-p-paper-ticket-fills",
+  "bot": "bot-04-sniper",
+  "branch": "cursor/paper-ticket-fills-d539",
+  "status": "Implementation and focused tests recorded; independent receipt approval pending.",
+  "commands": [
+    {"cmd": "uv run ruff check .", "exit_code": 0, "output_tail": "All checks passed."},
+    {"cmd": "uv run ruff format --check .", "exit_code": 0, "output_tail": "1765 files already formatted."},
+    {"cmd": "uv run mypy src/", "exit_code": 0, "output_tail": "Success: no issues found in 371 source files."},
+    {"cmd": "uv run pytest -q -m 'not slow' --cov=pumpgrok", "exit_code": 0, "output_tail": "Required test coverage of 89.9% reached. Total coverage: 89.96%."},
+    {"cmd": "uv run pytest -q tests/datafeed/test_pumpswap_ondemand.py tests/execution/test_pumpswap_paper_entry.py", "exit_code": 0, "output_tail": "6 passed."},
+    {"cmd": "uv run --frozen --project services/desk-gateway pytest -q services/desk-gateway/tests", "exit_code": 0, "output_tail": "gateway suite passed, including graduated buy, manual-ticket refusal, and kill-switch refusal."},
+    {"cmd": "uv run --frozen --project services/desk-signer pytest -q services/desk-signer/tests", "exit_code": 0, "output_tail": "55 passed."},
+    {"cmd": "make audit", "exit_code": 0, "output_tail": "No known vulnerabilities found."},
+    {"cmd": "ASSEMBLE_UV=uv bash scripts/assemble-prompts.sh --check", "exit_code": 0, "output_tail": "assembled prompts clean: 10 prompts match prompts/"},
+    {"cmd": "uv run python scripts/generate-templates.py --check", "exit_code": 0, "output_tail": "agents clean: 10 agent files match prompts/"},
+    {"cmd": "./scripts/check.sh", "exit_code": 0, "output_tail": "PumpDesk repository structure looks healthy."},
+    {"cmd": "uv run pumpgrok doctor", "exit_code": 0, "output_tail": "doctor: 9 present, 2 not-yet-implemented (warnings), exit 0"},
+    {"cmd": "uv run pumpgrok run --mode paper --once --replay tests/fixtures/replay/smoke", "exit_code": 0, "output_tail": "engine decision=buy reason=ok; trades filled=2 not_filled=1"},
+    {"cmd": "make idle-grok", "exit_code": 0, "output_tail": "[PASS] idle desk: zero Grok calls over 24 virtual hours; injected call detected"}
+  ],
+  "claims": [
+    {"claim": "Lint, format and strict typing passed on the changed tree.", "evidence_command_index": 0},
+    {"claim": "The fast suite passed and coverage stayed above the 89.9 floor.", "evidence_command_index": 3},
+    {"claim": "On-demand pricing covers an open curve and a graduated PumpSwap pool.", "evidence_command_index": 4},
+    {"claim": "Gateway tests cover a graduated paper buy, EXIT sell, manual-ticket refusal, and kill-switch refusal.", "evidence_command_index": 5},
+    {"claim": "The paper smoke replay still completes one cycle.", "evidence_command_index": 12}
+  ],
+  "unverified": [
+    "Independent human receipt approval is absent; no seat self-approval.",
+    "Live mainnet RPC reads against a real graduated PumpSwap pool were not exercised; tests inject account bytes.",
+    "The GitHub gates workflow derives the acting seat from a bot-0N- branch prefix; this run used the required cursor/ prefix.",
+    "CLI paper buy and paper sell remain refused; fills go through the gateway.",
+    "PumpSwap pool layout and vault balances are read from public program docs; a later program upgrade could change offsets."
+  ],
+  "rollback_plan": "Revert the paper-ticket-fills branch commits in a reviewed pull request. Recovery restores gateway buys refused for missing live price binding; ledger history is unchanged."
+}

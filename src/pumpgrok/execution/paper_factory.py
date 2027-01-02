@@ -34,9 +34,12 @@ from pumpgrok.risk.limits import EngineLimits
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from pumpgrok.datafeed.ondemand import OnDemandLivePriceSource
     from pumpgrok.datafeed.price import LivePriceSource
     from pumpgrok.execution.paper_adapter import CurveSnapshot
     from pumpgrok.replay.sources import FixtureCurveSource
+
+    LiveEntrySource = LivePriceSource | OnDemandLivePriceSource
 
 
 def paper_fees_from(settings: PaperFeesSettings) -> FeeModel:
@@ -122,7 +125,7 @@ def verify_replay(dataset_dir: str | Path, clock: Clock) -> VerifiedReplay:
 
 
 def _compose_live(
-    live_source: LivePriceSource,
+    live_source: LivePriceSource | OnDemandLivePriceSource,
     *,
     replay: VerifiedReplay | None,
     price_source: PriceSource | None,
@@ -132,15 +135,18 @@ def _compose_live(
     """Compose the exact live source: entry policy and the price source it serves."""
     # Lazy: datafeed.price imports pumpgrok.execution.paper_adapter.models, so a
     # module-level import here would cycle through pumpgrok.execution.
+    from pumpgrok.datafeed.ondemand import OnDemandLivePriceSource  # noqa: PLC0415
     from pumpgrok.datafeed.price import LivePriceSource  # noqa: PLC0415 - circular import
 
     if replay is not None or price_source is not None:
         raise ValueError("live composition takes the live source alone")
     if source != "paper":
         raise ValueError("live composition composes only the paper ledger source")
-    if type(live_source) is not LivePriceSource:
-        raise ValueError("live source must be the exact LivePriceSource")
-    policy = BoundEntryPolicy(live_source, supported=(LivePriceSource,), live=True)
+    if type(live_source) not in (LivePriceSource, OnDemandLivePriceSource):
+        raise ValueError("live source must be the exact LivePriceSource or OnDemandLivePriceSource")
+    policy = BoundEntryPolicy(
+        live_source, supported=(LivePriceSource, OnDemandLivePriceSource), live=True
+    )
     live_source.set_observer(reserves_observer)
     return policy, live_source
 
@@ -164,7 +170,7 @@ def build_paper_adapter(
     rng: random.Random,
     price_source: PriceSource | None = None,
     replay: VerifiedReplay | None = None,
-    live_source: LivePriceSource | None = None,
+    live_source: LivePriceSource | OnDemandLivePriceSource | None = None,
     fees: FeeModel | None = None,
     reserves_observer: Callable[[CurveSnapshot], None] | None = None,
     source: Literal["paper", "replay", "manual"] = "paper",
@@ -175,10 +181,11 @@ def build_paper_adapter(
     With ``replay``, entries price only from ``replay.curves``, the exact object
     :func:`verify_replay` bound, and the ledger source must be ``"replay"``.
     With ``live_source``, the source must be the exact :class:`LivePriceSource`
-    (no subclass, no wrapper), the ledger source must be ``"paper"``, and no other
-    price source may be given. It is bound by identity and serves sells and exits;
-    its BUY reads are admitted under OD-04 with LIVE_RPC provenance (paper-entry
-    gate; the strict replay-only gate still governs marks). With
+    or :class:`OnDemandLivePriceSource` (no subclass, no wrapper), the ledger
+    source must be ``"paper"``, and no other price source may be given. It is
+    bound by identity and serves sells and exits; its BUY reads are admitted
+    under OD-04 with LIVE_RPC provenance (paper-entry gate; the strict
+    replay-only gate still governs unbound marks). With
     ``reserves_observer`` (live only), each reserves snapshot the live source returns
     is handed to it synchronously; it never affects admission.
     Without either, ``price_source`` (if any) serves sells and reads only, and every

@@ -54,13 +54,22 @@ from pumpgrok.core.ids import CorrelationId, IdFactory, bind_correlation
 from pumpgrok.core.manifests import load_bot_manifests
 from pumpgrok.core.registry import ToolRegistry
 from pumpgrok.core.side_effect import SideEffect
+from pumpgrok.datafeed.ondemand import OnDemandLivePriceSource
+from pumpgrok.datafeed.price import ReservesCache
 from pumpgrok.execution import build_adapter
+from pumpgrok.execution.latency import P_DROP
+from pumpgrok.ledger.autonomy import read_autonomy
 from pumpgrok.ledger.store import LedgerStore
 from pumpgrok.replay.clock import Clock, WallClock
 from pumpgrok.risk.alert_channel import AlertChannel, build_alert_channel
 from pumpgrok.risk.engine import RiskEngine
 from pumpgrok.risk.killswitch import killswitch_file
-from pumpgrok.tools import build_registry, register_read_tools
+from pumpgrok.tools import (
+    RESERVES_CACHE_CAPACITY,
+    build_registry,
+    ensure_paper_genesis,
+    register_read_tools,
+)
 from pumpgrok.tools.desk._memory import MemoryBank
 from pumpgrok.tools.desk.brief import build_brief_tool
 from pumpgrok.tools.desk.docs_search import build_docs_search_tool
@@ -126,7 +135,8 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
     alert_channel: AlertChannel | None = None,
     clock: Clock | None = None,
     http_client: httpx.AsyncClient | None = None,
-) -> tuple[ToolRegistry, dict[str, BotManifest], RiskEngine]:
+    p_drop: float = P_DROP,
+) -> tuple[ToolRegistry, dict[str, BotManifest], RiskEngine, Any, OnDemandLivePriceSource]:
     """Compose the full catalog registry the gateway projects (no tool logic).
 
     Every collaborator reads its configuration from the operator ``settings``, loaded by
@@ -151,7 +161,10 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
     )
     store = LedgerStore(ledger_path)
     budget = settings.risk
+    ensure_paper_genesis(store, budget)
     latch = killswitch_file(data_dir)
+    reserves_cache = ReservesCache(capacity=RESERVES_CACHE_CAPACITY)
+    live_source = OnDemandLivePriceSource(rpc, active_clock)
     engine = RiskEngine(
         store=store,
         budget=budget,
@@ -159,6 +172,7 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
         clock=active_clock,
         limits=settings.limits,
         mode="paper",
+        autonomy=read_autonomy(store),  # type: ignore[arg-type]
         killswitch_path=latch,
         alert_channel=(
             alert_channel
@@ -167,6 +181,7 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
                 token=telegram_token, allowlist=settings.notify.allowlist, state_dir=data_dir
             )
         ),
+        get_reserves=reserves_cache.get,
     )
     adapter = build_adapter(
         settings,
@@ -175,6 +190,9 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
         ids=IdFactory(active_clock, secrets.SystemRandom()),
         clock=active_clock,
         rng=secrets.SystemRandom(),
+        live_source=live_source,
+        reserves_observer=reserves_cache.observe,
+        p_drop=p_drop,
     )
     engine.attach_flatten_hook(
         flatten_hook_for(store, adapter.inflight_barrier, adapter.close_position)
@@ -215,7 +233,7 @@ def build_gateway_registry(  # noqa: PLR0913 - keyword-only wiring inputs, one c
     binding_key = load_or_create_binding_key(data_dir)
     reg.register(build_doctor_tool(settings, data_dir / "bindings", binding_key, active_clock))
     manifests = load_bot_manifests(default_contracts_dir())
-    return reg, manifests, engine
+    return reg, manifests, engine, adapter, live_source
 
 
 async def _poll_kill_sources(engine: RiskEngine, interval_s: float) -> None:
@@ -515,6 +533,14 @@ class _Handler(BaseHTTPRequestHandler):
 
         async def _dispatch() -> tuple[Any | None, dict[str, Any] | None]:
             with bind_correlation(cid):
+                engine: RiskEngine = state["engine"]
+                engine.refresh_autonomy_from_ledger()
+                if dotted == "exec.place":
+                    mint = arguments.get("mint")
+                    if isinstance(mint, str) and mint:
+                        await state["live_source"].curve(mint)
+                    adapter = state["adapter"]
+                    await adapter.mark_open_positions()
                 try:
                     tool_obj = registry.find(
                         dotted,
@@ -605,6 +631,7 @@ def _start_owner_loop(  # noqa: PLR0913 - keyword-only wiring inputs, one call s
     kill_poll_interval_s: float,
     clock: Clock,
     http_client: httpx.AsyncClient | None,
+    p_drop: float,
 ) -> tuple[Any, dict[str, Any]]:
     """Run the tool loop in its own thread and build the registry inside it.
 
@@ -619,7 +646,13 @@ def _start_owner_loop(  # noqa: PLR0913 - keyword-only wiring inputs, one call s
     def _serve_tools() -> None:
         asyncio.set_event_loop(loop)
         try:
-            cell["registry"], cell["manifests"], cell["engine"] = build_gateway_registry(
+            (
+                cell["registry"],
+                cell["manifests"],
+                cell["engine"],
+                cell["adapter"],
+                cell["live_source"],
+            ) = build_gateway_registry(
                 settings=settings,
                 data_dir=data_dir,
                 repo_root=repo_root,
@@ -628,6 +661,7 @@ def _start_owner_loop(  # noqa: PLR0913 - keyword-only wiring inputs, one call s
                 alert_channel=alert_channel,
                 clock=clock,
                 http_client=http_client,
+                p_drop=p_drop,
             )
             names = cell["registry"].names()
             cell["global_map"] = {transport_name(name): name for name in names}
@@ -660,6 +694,7 @@ def create_server(  # noqa: PLR0913 - keyword-only wiring inputs, one call site
     http_client: httpx.AsyncClient | None = None,
     alert_channel: AlertChannel | None = None,
     kill_poll_interval_s: float = KILL_POLL_INTERVAL_S,
+    p_drop: float = P_DROP,
 ) -> ThreadingHTTPServer:
     """Bind a threaded JSON-RPC server over an owner-thread registry built from ``settings``."""
     active_clock = clock if clock is not None else WallClock()
@@ -673,6 +708,7 @@ def create_server(  # noqa: PLR0913 - keyword-only wiring inputs, one call site
         kill_poll_interval_s=kill_poll_interval_s,
         clock=active_clock,
         http_client=http_client,
+        p_drop=p_drop,
     )
     server = ThreadingHTTPServer((config.host, config.port), _Handler)
     server.gateway_state = {  # type: ignore[attr-defined]
@@ -685,6 +721,9 @@ def create_server(  # noqa: PLR0913 - keyword-only wiring inputs, one call site
         "kill_poll_task": cell["kill_poll_task"],
         "clock": active_clock,
         "shorts": short_to_seat(config.contracts_dir),
+        "engine": cell["engine"],
+        "adapter": cell["adapter"],
+        "live_source": cell["live_source"],
     }
     server.daemon_threads = True
     return server

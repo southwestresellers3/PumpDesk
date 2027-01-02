@@ -15,6 +15,7 @@ from pumpgrok.risk.engine import RiskEngine
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from pumpgrok.datafeed.ondemand import OnDemandLivePriceSource
     from pumpgrok.datafeed.price import LivePriceSource
     from pumpgrok.execution.paper_adapter.models import CurveSnapshot
 
@@ -38,7 +39,7 @@ def build_adapter(
     rng: random.Random,
     price_source: PriceSource | None = None,
     replay: VerifiedReplay | None = None,
-    live_source: LivePriceSource | None = None,
+    live_source: LivePriceSource | OnDemandLivePriceSource | None = None,
     reserves_observer: Callable[[CurveSnapshot], None] | None = None,
     source: Literal["paper", "replay", "manual"] = "paper",
     p_drop: float = P_DROP,

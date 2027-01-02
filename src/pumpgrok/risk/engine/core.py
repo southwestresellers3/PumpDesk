@@ -12,6 +12,7 @@ from pumpgrok.core.approvals import ApprovalRecord
 from pumpgrok.core.ids import Clock, IdFactory
 from pumpgrok.core.risk_budget import RiskBudget, budget_equity_lamports
 from pumpgrok.engine.reputation import ReputationBook
+from pumpgrok.ledger.autonomy import read_autonomy
 from pumpgrok.ledger.fold_cache import IncrementalFold
 from pumpgrok.ledger.reducer import (
     CountersView,
@@ -124,6 +125,19 @@ class RiskEngine(_EngineSteps):
     def set_reputation(self, book: ReputationBook | None) -> None:
         """Attach (or detach) the book; a rebuilt book takes effect at once."""
         self._reputation = book
+
+    def refresh_autonomy_from_ledger(self) -> str:
+        """Reload paper autonomy from the operator ledger; live mode stays manual-ticket.
+
+        A long-running gateway must see a later ``pumpgrok state autonomy`` write
+        without a restart. Live engines ignore the ledger and stay manual-ticket.
+        """
+        if self._mode != "paper":
+            self._autonomy = "manual-ticket"
+            return self._autonomy
+        level = read_autonomy(self._store)
+        self._autonomy = "autonomous-paper" if level == "autonomous-paper" else "manual-ticket"
+        return self._autonomy
 
     def set_observe_only(self, seats: frozenset[str]) -> None:
         """Mirror the supervisor latch set (paper-engine.md 6.4, plan 04-08).

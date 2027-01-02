@@ -16,6 +16,12 @@ from pumpgrok.execution.paper_adapter.models import CurveSnapshot, _BuyConfirmed
 from pumpgrok.risk.engine import RiskDecision, order_hash_for
 from pumpgrok.tools.onchain.curve_layout import paper_entry_price_allowed
 
+
+def _pumpswap_reserves(curve: CurveSnapshot) -> bool:
+    """True when a completed mint still has usable PumpSwap pool reserves."""
+    return curve.venue == "pumpswap" and curve.s_lamports > 0 and curve.t_units > 0
+
+
 if TYPE_CHECKING:
     from pumpgrok.core.ids import Clock, IdFactory
     from pumpgrok.execution.entry_hook import EntryPolicy
@@ -281,7 +287,7 @@ class _BuyMixin:
                 source=ledger_source,
                 correlation_id=correlation_id,
             )
-        if curve0.complete:
+        if curve0.complete and not _pumpswap_reserves(curve0):
             raise await self._reject(
                 request,
                 request.decision_id,

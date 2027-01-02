@@ -26,6 +26,7 @@ Compose mounts `KEY=VALUE` files from `./.secrets/` on the host as Docker secret
 
 - `pumpgrok.env`: `PUMPGROK_*` settings for `pumpgrok`, `pumpgrok-replay` and `desk-gateway`; it may be empty.
 - `desk-gateway.env`: one `DESK_GATEWAY_TOKEN_<SHORT>` per seat (at least 32 bytes, all different). Without them every seat answers 503.
+- Paper ticket fills: start the gateway, then SNIPER and EXIT call `exec.place`. See `docs/runbooks/paper_orders.md`.
 - `desk-signer.env`: the signer only; see `docs/runbooks/signer.md`.
 
 ## Rules that apply to start and stop

@@ -359,10 +359,11 @@ class _MarksMixin:
 
     @staticmethod
     def _admitted_curve(mint: str, curve: CurveSnapshot, provenance: CurveProvenance) -> bool:
+        pumpswap = curve.venue == "pumpswap" and curve.complete
         return (
             curve.mint == mint
             and curve.source in {"fixture", "rpc"}
-            and not curve.complete
+            and (not curve.complete or pumpswap)
             and curve.s_lamports > 0
             and curve.t_units > 0
             and curve_layout.paper_mark_price_allowed(

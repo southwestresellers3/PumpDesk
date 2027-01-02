@@ -305,7 +305,7 @@ SCENARIOS: dict[str, Callable[[Path], Awaitable[dict[str, Any]]]] = {
 }
 
 _PIN_TABLE = """
-confirm_direct_sell 1b234b774366ba5ba530aa3fb7fb628befdec693072885aaf1570d47470da627
+confirm_direct_sell cb23f7564f2cfcb34f8dc37c99988f30dad3e30740aa3077d81efa1f9a8e96bf
 confirm_timeout_sell e41a777970db267197e93b28eb64a311f790c9ba304baa9c0bdb49ca2eee1eaf
 cancel_sell_during_latency 20ac99a351d8444ba697a0e5d3a6a0f5b78c9a5ceea964d09c31cca3314a102f
 recheck_refused_sell 18796758dca96e9731d557eb043665db037992c6e58188db0a431a62214e184a
