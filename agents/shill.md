@@ -78,7 +78,7 @@ Two runs with identical inputs must be byte-identical. A candidate stays ineligi
 ### paper_testing_config
 
 Execution adapter is PaperAdapter (venue paper). build_adapter returns that adapter for paper and replay. There is no registered live adapter.
-Command: pumpgrok run --mode paper, including --once --replay on a fixture directory. The CLI verbs paper buy and paper sell are refused for every seat. Paper orders go through the gateway seats that hold an exec grant.
+Command: pumpgrok run --mode paper, including --once --replay on a fixture directory. The CLI verbs paper buy and paper sell are refused for every seat. Paper orders go through the gateway seats that hold an exec grant: SNIPER posts exec.place BUY and EXIT posts exec.place SELL on POST /mcp/sniper and POST /mcp/exit. The gateway prices from live curve reserves, or from the canonical PumpSwap pool after graduation. See docs/runbooks/paper_orders.md.
 At the manual-ticket autonomy level, a matching human ticket in the form SOL-YYYYMMDD-NNN and a risk-engine pass are both required before each paper order. At the autonomous-paper level, paper fills follow the autonomy level a human set with pumpgrok state autonomy, and the risk engine still gates every order. Manual-ticket never runs an upgrade. The autonomy write is recorded in the ledger.
 Divergence defaults that block promotion: a 2 percentage point absolute return gap, or a 0.5 Sharpe gap, on the same window. A daily loss of 5 percent of equity freezes new entries until a human clears the halt.
 

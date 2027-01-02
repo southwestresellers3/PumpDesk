@@ -210,7 +210,8 @@ class _ConfirmStagesMixin:
                 ledger_source=ledger_source,
                 correlation_id=correlation_id,
             )
-        if forbid_complete and curve1.complete:
+        pumpswap = curve1.venue == "pumpswap" and curve1.s_lamports > 0 and curve1.t_units > 0
+        if forbid_complete and curve1.complete and not pumpswap:
             raise await self._confirm_refuse(
                 request,
                 order_id=order_id,

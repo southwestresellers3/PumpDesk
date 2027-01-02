@@ -24,3 +24,9 @@ foreground. The registry is built from the operator settings, loaded the same wa
 `GET /healthz` answers `{"ok": true, "service": "desk-gateway"}` without a token. Live mode is
 refused (exit 3); bad configuration exits 1 with the reason on stderr. The paper gateway is also
 the `desk-gateway` service in `docker-compose.yml`.
+
+Set one `DESK_GATEWAY_TOKEN_<SHORT>` per seat (at least 32 bytes, all different) before start.
+SNIPER places a paper BUY with `exec.place` on `POST /mcp/sniper`. EXIT places a paper SELL on
+`POST /mcp/exit`. The gateway binds an on-demand live price source: open curves price from
+bonding-curve reserves, graduated tokens price from the canonical PumpSwap pool. Autonomy is
+read from `var/ledger.sqlite` on every call. Operator steps: `docs/runbooks/paper_orders.md`.

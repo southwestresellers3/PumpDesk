@@ -18,6 +18,10 @@ All notable changes to PumpGrok are recorded here. The format follows Keep a Cha
 
 ## [Unreleased] - PumpMuse v5: live-data paper desk, Phase 2 loop, observability & audit
 
+### Added
+
+- Gateway paper ticket fills: SNIPER `exec.place` BUY and EXIT `exec.place` SELL price from live curve reserves, or from the canonical PumpSwap pool after graduation. The gateway risk engine reads ledger autonomy, so `autonomous-paper` self-approves paper orders and `manual-ticket` still requires a human approval. Live sending is unchanged.
+
 ### Fixed
 
 - Restarts no longer lose supervisor state: each buy candidate, seat restart

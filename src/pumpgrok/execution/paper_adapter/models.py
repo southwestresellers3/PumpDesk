@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, NamedTuple, Protocol
+from typing import Any, Literal, NamedTuple, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
@@ -29,6 +29,9 @@ class CurveSnapshot(BaseModel):
     # Recorded time of the reading (fixture tick time). None for a live read, which is
     # priced at the moment it is taken.
     ts: float | None = None
+    # ``pumpswap`` marks a graduated pool reading. Complete curve snapshots stay
+    # refused; a complete PumpSwap snapshot carries usable pool reserves.
+    venue: Literal["curve", "pumpswap"] = "curve"
 
 
 class PriceSource(Protocol):
